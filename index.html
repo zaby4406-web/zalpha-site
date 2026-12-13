@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zalpha — the local-first AI coding agent for Windows</title>
+    <meta
+      name="description"
+      content="Zalpha is a local-first AI coding agent for Windows. Open a folder, ask in chat, and the agent reads the code, edits files behind reviewable diffs, runs commands after approval and checks the result in a real browser. Free download, your own API key, no account, no telemetry."
+    />
+    <meta name="theme-color" content="#f3f3f6" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("zalpha-theme");
+          document.documentElement.setAttribute(
+            "data-theme",
+            stored === "dark" ? "dark" : "light"
+          );
+        } catch (error) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
+    </script>
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="stylesheet" href="/src/app.css" />
+  </head>
+  <body>
+    <a class="skip" href="#features">Skip to content</a>
+
+    <svg class="svg-defs" aria-hidden="true" focusable="false" width="0" height="0">
+      <filter id="nav-glass" x="-6%" y="-30%" width="112%" height="160%">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.009 0.016"
+          numOctaves="2"
+          seed="7"
+          result="noise"
+        />
+        <feDisplacementMap
+          in="SourceGraphic"
+          in2="noise"
+          scale="9"
+          xChannelSelector="R"
+          yChannelSelector="G"
+        />
+      </filter>
+
+      <defs>
+        <linearGradient id="zmark-face" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#fdfdfe" />
+          <stop offset="0.42" stop-color="#b9b9c4" />
+          <stop offset="1" stop-color="#57575f" />
+        </linearGradient>
+        <linearGradient id="zmark-shade" x1="0.2" y1="0" x2="0.9" y2="1">
+          <stop offset="0" stop-color="#ffffff" />
+          <stop offset="1" stop-color="#7b7b86" />
+        </linearGradient>
+      </defs>
+
+      <symbol id="zmark" viewBox="0 0 40 40">
+        <path
+          d="M20 2.6 34.4 10.6v17.4L20 37.4 5.6 28V10.6Z"
+          fill="url(#zmark-face)"
+        />
+        <path
+          d="M20 2.6 34.4 10.6v17.4L20 37.4 5.6 28V10.6Z"
+          fill="none"
+          stroke="url(#zmark-shade)"
+          stroke-width="1.4"
+        />
+        <path
+          d="M25.2 12.8 14.8 21.2h9.4l-9.4 7.6"
+          fill="none"
+          stroke="#0a0a0c"
+          stroke-width="5.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          opacity="0.92"
+        />
+        <path
+          d="M25.2 12.8 14.8 21.2h9.4l-9.4 7.6"
+          fill="none"
+          stroke="rgba(255,255,255,0.5)"
+          stroke-width="1.1"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </symbol>
+
+      <symbol id="ic-chevron" viewBox="0 0 24 24">
+        <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </symbol>
+      <symbol id="ic-gear" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6" />
+        <path
+          d="M12 3.4v2.2M12 18.4v2.2M20.6 12h-2.2M5.6 12H3.4M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        />
+      </symbol>
+    </svg>
+
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="spotlight" aria-hidden="true"></div>
+    <div class="scroll-progress" aria-hidden="true"><i></i><b></b></div>
+
+    <header class="nav" id="nav">
+      <div class="wrap nav-inner">
+        <span class="nav-rim" aria-hidden="true"></span>
+        <a class="brand" href="#top" aria-label="Zalpha home">
+          <span class="brand-mark" aria-hidden="true" data-brandmark>
+            <img class="brand-img" src="/img/brand/logo.png" alt="" width="27" height="27" data-logo-img />
+            <svg class="brand-svg" viewBox="0 0 40 40"><use href="#zmark" /></svg>
+          </span>
+          <span class="brand-word">Zalpha</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#features">Inside</a>
+          <a href="#how">How it works</a>
+          <a href="#download">Download</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <div class="nav-actions">
+          <button
+            class="theme-toggle"
+            type="button"
+            data-theme-toggle
+            aria-label="Switch to light theme"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="ico ico-sun">
+              <circle cx="12" cy="12" r="4.1" />
+              <path
+                d="M12 2.8v2.5M12 18.7v2.5M2.8 12h2.5M18.7 12h2.5M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"
+              />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="ico ico-moon">
+              <path d="M20.3 14.9A8.6 8.6 0 0 1 9.1 3.7a8.6 8.6 0 1 0 11.2 11.2Z" />
+            </svg>
+          </button>
+          <span class="nav-version">v0.1.0</span>
+          <a class="btn btn-solid btn-sm nav-dl" href="#download">Download</a>
+          <button class="nav-burger" type="button" aria-label="Open menu" aria-expanded="false">
+            <span></span><span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mobile-menu" id="mobile-menu" hidden>
+        <a href="#features">Inside</a>
+        <a href="#how">How it works</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- ============================ HERO ============================ -->
+      <section class="hero">
+        <div class="hero-bg" aria-hidden="true">
+          <div class="grid-bg" data-parallax="0.16"></div>
+          <div class="hero-ring" data-parallax="-0.1"></div>
+          <div class="hero-orb hero-orb--a" data-parallax="0.12"></div>
+          <div class="hero-orb hero-orb--b" data-parallax="-0.08"></div>
+          <div class="hero-beam" data-parallax="0.2"></div>
+        </div>
+
+        <div class="wrap hero-copy" data-parallax="-0.03">
+          <a class="pill" href="#download">
+            <span class="pill-dot"></span>
+            <span>Version 0.1.0 — public build for Windows</span>
+            <span class="pill-arrow" aria-hidden="true">→</span>
+          </a>
+
+          <h1 class="hero-title">
+            <span class="line"><span>A coding agent that</span></span>
+            <span class="line"><span>lives on your <em>desktop.</em></span></span>
+          </h1>
+
+          <p class="hero-lede">
+            Zalpha opens your folder, reads the code, plans the change and edits the files. Every
+            edit lands as a diff you can keep or revert. Commands run only after you approve them.
+          </p>
+
+          <div class="hero-cta">
+            <a
+              class="btn btn-solid btn-lg"
+              href="https://www.mediafire.com/file/9aqg3ue1ryfjk8d/Zalpha-0.1.0-x64.zip/file"
+              target="_blank"
+              rel="noopener"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" class="ico ico-color ico-zip">
+                <path d="M4.4 6.1A2.6 2.6 0 0 1 7 3.5h6.5l6.1 6.1v8.3a2.6 2.6 0 0 1-2.6 2.6H7a2.6 2.6 0 0 1-2.6-2.6z" fill="#FFC24B" />
+                <path d="M13.5 3.5l6.1 6.1h-4.6a1.5 1.5 0 0 1-1.5-1.5z" fill="#FFE9BE" />
+                <rect x="9.6" y="3.5" width="3.4" height="10.6" rx="0.9" fill="#E8850B" />
+                <path d="M9.6 6.1h3.4M9.6 8.7h3.4M9.6 11.3h3.4" stroke="#FFF4DC" stroke-width="1" stroke-linecap="round" />
+                <path d="M13.2 14.2h3.2l-1.7 3.6h-3.2z" fill="#C96D05" />
+              </svg>
+              Download for Windows
+              <span class="btn-note">zip · 223 MB</span>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="#screens">
+              See the app
+            </a>
+          </div>
+
+          <ul class="hero-meta">
+            <li>Windows 10 &amp; 11 · x64</li>
+            <li>No account</li>
+            <li>No telemetry</li>
+            <li>Bring your own key</li>
+          </ul>
+        </div>
+
+        <div class="wrap hero-visual" data-parallax="0.04">
+          <div class="stage-glow" aria-hidden="true"></div>
+
+          <article class="appwin" aria-label="Zalpha Coder desktop app" data-appwin>
+            <img
+              class="aw-real aw-real--dark"
+              src="/img/app/chat-dark.png"
+              alt="Zalpha Coder in dark theme: the conversation list, a chat with a Write tool call and a diff, and the file explorer."
+              decoding="async"
+              data-shot
+            />
+            <img
+              class="aw-real aw-real--light"
+              src="/img/app/chat-light.png"
+              alt="Zalpha Coder in light theme: the conversation list, a chat with a Write tool call and a diff, and the file explorer."
+              decoding="async"
+            />
+            <div class="aw-title">
+              <span class="aw-logo" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="#zmark" /></svg></span>
+              <span class="aw-app">Zalpha Coder</span>
+              <span class="aw-title-tools" aria-hidden="true">
+                <i class="aw-chip-btn"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" /><path d="M9 4.5v15" /></svg></i>
+                <i class="aw-chip-btn"><svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="7" height="15" rx="2" /><rect x="13" y="4.5" width="7" height="15" rx="2" /></svg></i>
+                <i class="aw-chip-btn"><svg viewBox="0 0 24 24"><use href="#ic-gear" /></svg></i>
+              </span>
+              <span class="aw-win" aria-hidden="true"><i>—</i><i>▢</i><i>✕</i></span>
+            </div>
+
+            <div class="aw-body">
+              <aside class="aw-side" aria-hidden="true">
+                <div class="aw-side-head"><span>Conversations</span><b>162</b></div>
+                <div class="aw-newchat">New chat</div>
+                <div class="aw-filter">Filter conversations</div>
+                <p class="aw-group">Today <b>2</b></p>
+                <ul class="aw-list">
+                  <li class="on"><span>Write the release note…</span><time>now</time></li>
+                  <li><span>Write the release note…</span><time>now</time></li>
+                </ul>
+                <p class="aw-group">Yesterday <b>16</b></p>
+                <ul class="aw-list aw-list--dim">
+                  <li><span>Write the release note…</span><time>17h</time></li>
+                  <li><span>Build me a landing pa…</span><time>17h</time></li>
+                  <li><span>Summarise this projec…</span><time>17h</time></li>
+                  <li><span>Remember how this p…</span><time>17h</time></li>
+                </ul>
+              </aside>
+
+              <div class="aw-chat">
+                <div class="aw-chat-head">
+                  <svg class="aw-caret" viewBox="0 0 24 24"><use href="#ic-chevron" /></svg>
+                  <span>Write the release notes for this build into a NOTES.md file.</span>
+                  <span class="aw-model-chip">gpt-5-audit</span>
+                  <span class="aw-panel-btn" aria-hidden="true"></span>
+                </div>
+
+                <div class="aw-thread">
+                  <div class="aw-user">Write the release notes for this build into a NOTES.md file.</div>
+
+                  <div class="aw-turn" data-turn>
+                    <div class="aw-who">
+                      <span class="aw-avatar" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="#zmark" /></svg></span>
+                      <b>Zalpha</b>
+                      <time>12:18</time>
+                    </div>
+
+                    <button class="aw-reason" type="button" tabindex="-1">
+                      <span class="aw-reason-ico" aria-hidden="true"></span>
+                      Reasoning 1
+                      <b>16 words</b>
+                      <span class="aw-reason-caret" aria-hidden="true">⌄</span>
+                    </button>
+                    <p class="aw-thought">
+                      The notes file does not exist yet, so I will create it rather than editing something.
+                    </p>
+                    <p class="aw-say">There is no notes file yet, so I will create one rather than editing anything.</p>
+
+                    <div class="aw-actions">
+                      <span class="aw-check" aria-hidden="true">✓</span>
+                      <span class="aw-actions-ico" aria-hidden="true"></span>
+                      <b>2 actions</b>
+                      <span class="aw-actions-more">+3</span>
+                    </div>
+
+                    <div class="aw-tool">
+                      <span class="aw-tool-ico" aria-hidden="true">W</span>
+                      <b>Write</b>
+                      <code>.zalpha-audit/NOTES.md</code>
+                      <span class="aw-tool-meta">created · +3 · 23ms</span>
+                    </div>
+
+                    <div class="aw-diff">
+                      <div class="aw-diff-head">
+                        <span class="aw-diff-path">Created .zalpha-audit/NOTES.md</span>
+                        <span class="aw-diff-add">+3</span>
+                      </div>
+                      <div class="aw-diff-body">
+                        <div class="aw-line" style="--i: 0"><b>1</b><em>+</em><code># Release notes</code></div>
+                        <div class="aw-line" style="--i: 1"><b>2</b><em>+</em><code>&nbsp;</code></div>
+                        <div class="aw-line" style="--i: 2"><b>3</b><em>+</em><code>Draft notes for the next release.</code><span class="aw-cursor" aria-hidden="true"></span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="aw-composer">
+                  <p class="aw-placeholder">Ask Zalpha to do something…</p>
+                  <div class="aw-composer-row">
+                    <span class="aw-mode aw-mode--on">Code</span>
+                    <span class="aw-mode">Plan</span>
+                    <span class="aw-model-pick"><i></i>gpt-5-audit</span>
+                    <span class="aw-think"><i></i>High</span>
+                    <span class="aw-send" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M12 19V5" /><path d="m6 11 6-6 6 6" /></svg>
+                    </span>
+                  </div>
+                </div>
+
+                <p class="aw-foot">
+                  Zalpha gets things wrong. Read the diffs before you keep them.
+                  <span>Shift + Enter for a new line</span>
+                </p>
+              </div>
+
+              <aside class="aw-files" aria-hidden="true">
+                <div class="aw-tabs">
+                  <b>Files</b>
+                  <span>Browser</span>
+                </div>
+                <div class="aw-files-head">
+                  <span>Files</span>
+                  <span class="aw-files-tools"><i></i><i></i><i></i></span>
+                </div>
+                <ul class="aw-tree">
+                  <li class="dir">.agents</li>
+                  <li class="dir">assets</li>
+                  <li class="dir">evals</li>
+                  <li class="dir">external-skills</li>
+                  <li class="dir">external-tools</li>
+                  <li class="dir">scripts</li>
+                  <li class="dir">skills</li>
+                  <li class="dir">src</li>
+                  <li class="dir">tests</li>
+                  <li class="file">.gitignore</li>
+                  <li class="file">package.json</li>
+                  <li class="file">README.md</li>
+                  <li class="file">tsconfig.json</li>
+                </ul>
+                <div class="aw-files-empty">
+                  <span class="aw-empty-ico"></span>
+                  <b>No file open</b>
+                  <p>Pick a file from the explorer, or press <kbd>Ctrl</kbd> <kbd>P</kbd> to search the project.</p>
+                  <em>Changes are saved straight to disk.</em>
+                </div>
+              </aside>
+            </div>
+
+            <div class="aw-status">
+              <span class="aw-idle"><i></i>Idle</span>
+              <span class="aw-git">Not a git repository</span>
+              <span class="aw-status-name">Zalpha Coder</span>
+            </div>
+          </article>
+
+          <div class="float-chip float-chip--a">
+            <span class="chip-ring"></span>
+            <span><strong>52</strong> tools in the agent</span>
+          </div>
+        </div>
+      </section>
+
+      <canvas class="seam" aria-hidden="true" data-seed="3"></canvas>
+
+      <!-- =========================== MARQUEE =========================== -->
+      <section class="strip" aria-label="What is inside Zalpha">
+        <div class="strip-fade strip-fade--l" aria-hidden="true"></div>
+        <div class="strip-fade strip-fade--r" aria-hidden="true"></div>
+        <div class="strip-track">
+          <div class="strip-row">
+            <span>Reviewable diffs</span><i>·</i><span>Monaco editor</span><i>·</i><span>PowerShell terminal</span><i>·</i>
+            <span>Browser preview</span><i>·</i><span>52 agent tools</span><i>·</i><span>181 skills</span><i>·</i>
+            <span>Code &amp; Plan modes</span><i>·</i><span>Slash commands</span><i>·</i><span>Project memory</span><i>·</i>
+            <span>Read-only Git</span><i>·</i><span>Subagents</span><i>·</i><span>Dark &amp; light</span><i>·</i>
+          </div>
+          <div class="strip-row" aria-hidden="true">
+            <span>Reviewable diffs</span><i>·</i><span>Monaco editor</span><i>·</i><span>PowerShell terminal</span><i>·</i>
+            <span>Browser preview</span><i>·</i><span>52 agent tools</span><i>·</i><span>181 skills</span><i>·</i>
+            <span>Code &amp; Plan modes</span><i>·</i><span>Slash commands</span><i>·</i><span>Project memory</span><i>·</i>
+            <span>Read-only Git</span><i>·</i><span>Subagents</span><i>·</i><span>Dark &amp; light</span><i>·</i>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================== FEATURES =========================== -->
+      <section class="section" id="features">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <p class="kicker">Inside the app</p>
+            <h2>A workbench,<br />not a chat window.</h2>
+            <p class="lede">
+              A file explorer, a Monaco editor, a PowerShell terminal and a browser the agent can
+              drive — in one window, next to the conversation.
+            </p>
+          </div>
+
+          <div class="bento">
+            <article class="card card--wide tilt reveal" style="--d: 0ms">
+              <div class="card-top">
+                <span class="card-kicker">01 — Edits</span>
+                <span class="card-chip">revert per turn</span>
+              </div>
+              <h3>Every edit shows up as a diff.</h3>
+              <p>
+                Zalpha writes with atomic <code class="inline">apply_patch</code> steps. The whole
+                patch is checked before a single file changes, and you can revert a turn.
+              </p>
+              <div class="viz viz--editor" aria-hidden="true">
+                <div class="editor-bar">
+                  <span class="dots"><i></i><i></i><i></i></span>
+                  <span>.zalpha-audit/NOTES.md</span>
+                  <span class="editor-state">+3</span>
+                </div>
+                <div class="editor-body">
+                  <div class="ed-line"><b>1</b><code># Release notes</code></div>
+                  <div class="ed-line"><b>2</b><code>&nbsp;</code></div>
+                  <div class="ed-line"><b>3</b><code>Draft notes for the next release.</code></div>
+                  <div class="ed-line ed-line--dim"><b>4</b><code>&nbsp;</code></div>
+                  <span class="ed-sweep"></span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card card--wide tilt reveal" style="--d: 90ms">
+              <div class="card-top">
+                <span class="card-kicker">02 — Checks</span>
+                <span class="card-chip">approval gated</span>
+              </div>
+              <h3>It runs the check, then looks at the page.</h3>
+              <p>
+                Shell commands wait for your approval. The bundled browser opens, clicks, reads the
+                console and takes screenshots, so the result gets verified, not assumed.
+              </p>
+              <div class="viz viz--suite" aria-hidden="true">
+                <div class="suite-head"><span>session · verified</span><em>4 / 4</em></div>
+                <div class="suite-row" style="--sd: 0ms">
+                  <span class="suite-name">npm run build</span>
+                  <span class="suite-track"><i style="--w: 1"></i></span>
+                  <span class="suite-mark">✓</span>
+                </div>
+                <div class="suite-row" style="--sd: 220ms">
+                  <span class="suite-name">browser · console</span>
+                  <span class="suite-track"><i style="--w: 1"></i></span>
+                  <span class="suite-mark">✓</span>
+                </div>
+                <div class="suite-row" style="--sd: 440ms">
+                  <span class="suite-name">browser · screenshot</span>
+                  <span class="suite-track"><i style="--w: 0.96"></i></span>
+                  <span class="suite-mark">✓</span>
+                </div>
+                <div class="suite-row suite-row--run" style="--sd: 660ms">
+                  <span class="suite-name">git diff</span>
+                  <span class="suite-track"><i style="--w: 0.7"></i></span>
+                  <span class="suite-mark suite-mark--run">run</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card tilt reveal" style="--d: 0ms">
+              <div class="card-top">
+                <span class="card-kicker">03 — Tools</span>
+              </div>
+              <h3>52 tools, one agent.</h3>
+              <p>Files, search, shell, Git, web, browser and project intelligence.</p>
+              <div class="tool-chips" aria-hidden="true">
+                <span>read</span><span>edit</span><span>apply_patch</span><span>glob</span>
+                <span>grep</span><span>blame</span><span>fetch</span><span>browser</span>
+                <span>screenshot</span><span>outline</span><span>todo</span><span>+40</span>
+              </div>
+            </article>
+
+            <article class="card tilt reveal" style="--d: 90ms">
+              <div class="card-top">
+                <span class="card-kicker">04 — Skills</span>
+              </div>
+              <h3>181 skills, loaded on demand.</h3>
+              <p>Design, frontend, gamedev and house skills arrive only when the task needs them.</p>
+              <div class="tool-chips tool-chips--dim" aria-hidden="true">
+                <span>frontend-design</span><span>ui-ux-pro-max</span><span>agent-browser</span>
+                <span>gamedev</span><span>house skills</span><span>+176</span>
+              </div>
+            </article>
+
+            <article class="card tilt reveal" style="--d: 180ms">
+              <div class="card-top">
+                <span class="card-kicker">05 — Privacy</span>
+              </div>
+              <h3>Local by default.</h3>
+              <p>
+                No account, no telemetry, no ads. Conversations and memory stay on your machine,
+                scoped to the folder you opened.
+              </p>
+              <div class="viz viz--scope" aria-hidden="true">
+                <span class="scope-ring"></span>
+                <span class="scope-ring"></span>
+                <span class="scope-ring"></span>
+                <span class="scope-ring scope-ring--outer"></span>
+                <span class="scope-sweep"></span>
+                <span class="scope-blip scope-blip--a"></span>
+                <span class="scope-blip scope-blip--b"></span>
+                <span class="scope-blip scope-blip--c"></span>
+                <span class="scope-core"></span>
+                <span class="scope-tag">stays local</span>
+              </div>
+            </article>
+
+            <article class="card card--full tilt reveal" style="--d: 60ms">
+              <div class="card-full-text">
+                <span class="card-kicker">06 — Control</span>
+                <h3>Code writes. Plan only reads.</h3>
+                <p>
+                  Switch to Plan mode and the agent maps the change without touching a file. Pick a
+                  model and a thinking level per turn. Slash commands run the routine work.
+                </p>
+                <div class="slash-row" aria-hidden="true">
+                  <span>/init</span><span>/review</span><span>/test</span><span>/fix</span>
+                  <span>/explain</span><span>/undo</span><span>/skills</span><span>/mcp</span>
+                </div>
+              </div>
+              <div class="viz viz--keys" aria-hidden="true">
+                <div class="keys-deck">
+                  <div class="mode-switch">
+                    <span class="mode-on">Code</span><span>Plan</span>
+                  </div>
+                  <div class="keys">
+                    <span class="key">ctrl p</span>
+                    <span class="key">shift ↵</span>
+                    <span class="key">esc</span>
+                  </div>
+                </div>
+                <div class="key-legend">
+                  <span><b>ctrl p</b> open a file</span>
+                  <span><b>shift ↵</b> new line</span>
+                  <span><b>esc</b> stop the turn</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <canvas class="seam seam--ac" aria-hidden="true" data-seed="8"></canvas>
+
+      <!-- ============================ SCREENS ============================ -->
+      <section class="section shots" id="screens" data-shots hidden>
+        <div class="wrap">
+          <div class="section-head section-head--center reveal">
+            <p class="kicker">Screens</p>
+            <h2>The app, both themes.</h2>
+            <p class="lede">
+              Dark and light. Zalpha follows the Windows theme by default, and you can switch it in
+              Settings → Appearance.
+            </p>
+          </div>
+
+          <div class="shots-grid">
+            <figure class="shot-frame reveal" data-shot-frame hidden>
+              <img
+                src="/img/app/chat-dark.png"
+                alt="Zalpha Coder chat in dark theme"
+                decoding="async"
+                data-shot-img
+              />
+              <figcaption>Dark theme</figcaption>
+            </figure>
+            <figure class="shot-frame reveal" data-shot-frame hidden>
+              <img
+                src="/img/app/chat-light.png"
+                alt="Zalpha Coder chat in light theme"
+                decoding="async"
+                data-shot-img
+              />
+              <figcaption>Light theme</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================== HOW IT WORKS ========================== -->
+      <section class="section section--alt" id="how">
+        <div class="wrap">
+          <div class="section-head reveal">
+            <p class="kicker">How it works</p>
+            <h2>Install, open a folder,<br />review the diff.</h2>
+            <p class="lede">
+              A desktop app, not a cloud service. Nothing syncs, nothing queues, and no one signs
+              you in.
+            </p>
+          </div>
+
+          <ol class="steps">
+            <li class="step reveal" style="--d: 0ms">
+              <span class="step-num">01</span>
+              <h3>Install</h3>
+              <p>Run the installer or unzip the portable build. It is a 159 MB download for Windows 10 and 11.</p>
+              <div class="step-code"><span>&gt;</span><code>Zalpha-Setup-0.1.0.exe</code></div>
+            </li>
+            <li class="step reveal" style="--d: 110ms">
+              <span class="step-num">02</span>
+              <h3>Open a folder</h3>
+              <p>Pick a project. Zalpha indexes it and keeps the conventions, commands and gotchas in local memory.</p>
+              <div class="step-code"><span>&gt;</span><code>~/dev/checkout</code></div>
+            </li>
+            <li class="step reveal" style="--d: 220ms">
+              <span class="step-num">03</span>
+              <h3>Ask, then review</h3>
+              <p>Describe the change in the composer. Read the plan, approve the commands, keep the diff.</p>
+              <div class="step-code"><span>&gt;</span><code>write the release notes</code></div>
+            </li>
+          </ol>
+
+          <div class="stats reveal">
+            <div class="stat">
+              <span class="stat-num" data-count="52">0</span>
+              <span class="stat-label">tools in the agent</span>
+            </div>
+            <div class="stat">
+              <span class="stat-num" data-count="181">0</span>
+              <span class="stat-label">bundled skills</span>
+            </div>
+            <div class="stat">
+              <span class="stat-num" data-count="159" data-suffix=" MB">0</span>
+              <span class="stat-label">installer download</span>
+            </div>
+            <div class="stat">
+              <span class="stat-num" data-count="0">0</span>
+              <span class="stat-label">accounts, telemetry, ads</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <canvas class="seam seam--ca" aria-hidden="true" data-seed="11"></canvas>
+
+      <!-- ============================ DOWNLOAD ============================ -->
+      <section class="section download" id="download">
+        <div class="wrap">
+          <div class="section-head section-head--center reveal">
+            <p class="kicker">Download</p>
+            <h2>Zalpha 0.1.0<br />for Windows.</h2>
+            <p class="lede">
+              Free to download. You supply the API key for your AI provider, and the provider bills
+              you per token.
+            </p>
+          </div>
+
+          <div class="dl-grid">
+            <article class="dl-card tilt reveal" style="--d: 0ms">
+              <div class="dl-glow" aria-hidden="true"></div>
+              <header class="dl-head">
+                <span class="os-tile">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" class="ico-color">
+                    <rect x="2.6" y="2.6" width="8.4" height="8.4" rx="1.4" fill="#4CC2FF" />
+                    <rect x="13" y="2.6" width="8.4" height="8.4" rx="1.4" fill="#1B9BF0" />
+                    <rect x="2.6" y="13" width="8.4" height="8.4" rx="1.4" fill="#0A82E0" />
+                    <rect x="13" y="13" width="8.4" height="8.4" rx="1.4" fill="#0067C0" />
+                  </svg>
+                </span>
+                <div>
+                  <h3>Installer</h3>
+                  <p>Windows 10 &amp; 11 · 64-bit</p>
+                </div>
+                <span class="dl-badge">Recommended</span>
+              </header>
+              <div class="dl-art" aria-hidden="true">
+                <div class="dl-window dl-window--win">
+                  <div class="dl-window-bar">
+                    <span class="dl-win-title">Zalpha-Setup-0.1.0.exe</span>
+                    <span class="dl-win-ctrl"></span>
+                  </div>
+                  <div class="dl-window-body">
+                    <div class="dl-meter"><i></i></div>
+                    <div class="dl-line dl-line--dim"><span>✓</span><code>per-user install · shortcuts</code></div>
+                  </div>
+                </div>
+              </div>
+                            <p class="dl-note">
+                NSIS installer, 159 MB. You can change the install folder. Opens a free file host in
+                a new tab.
+              </p>
+              <a
+                class="btn btn-solid dl-btn"
+                href="https://www.mediafire.com/file/8li7devpawun4h2/Zalpha-0.1.0-x64.exe/file"
+                target="_blank"
+                rel="noopener"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="ico ico-color ico-win">
+                  <rect x="2.6" y="2.6" width="8.4" height="8.4" rx="1.4" fill="#4CC2FF" />
+                  <rect x="13" y="2.6" width="8.4" height="8.4" rx="1.4" fill="#1B9BF0" />
+                  <rect x="2.6" y="13" width="8.4" height="8.4" rx="1.4" fill="#0A82E0" />
+                  <rect x="13" y="13" width="8.4" height="8.4" rx="1.4" fill="#0067C0" />
+                </svg>
+                Download installer
+              </a>
+            </article>
+
+            <article class="dl-card tilt reveal" style="--d: 90ms">
+              <div class="dl-glow" aria-hidden="true"></div>
+              <header class="dl-head">
+                <span class="os-tile">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" class="ico-color">
+                    <path d="M4.4 6.1A2.6 2.6 0 0 1 7 3.5h6.5l6.1 6.1v8.3a2.6 2.6 0 0 1-2.6 2.6H7a2.6 2.6 0 0 1-2.6-2.6z" fill="#FFC24B" />
+                    <path d="M13.5 3.5l6.1 6.1h-4.6a1.5 1.5 0 0 1-1.5-1.5z" fill="#FFE9BE" />
+                    <rect x="9.6" y="3.5" width="3.4" height="10.6" rx="0.9" fill="#E8850B" />
+                    <path d="M9.6 6.1h3.4M9.6 8.7h3.4M9.6 11.3h3.4" stroke="#FFF4DC" stroke-width="1" stroke-linecap="round" />
+                    <path d="M13.2 14.2h3.2l-1.7 3.6h-3.2z" fill="#C96D05" />
+                  </svg>
+                </span>
+                <div>
+                  <h3>Portable</h3>
+                  <p>Windows 10 &amp; 11 · no install</p>
+                </div>
+                <span class="dl-badge">No setup</span>
+              </header>
+              <div class="dl-art" aria-hidden="true">
+                <div class="dl-window">
+                  <div class="dl-window-bar">
+                    <span class="dots"><i></i><i></i><i></i></span>
+                    <span>Zalpha-0.1.0-portable.zip</span>
+                  </div>
+                  <div class="dl-window-body">
+                    <div class="dl-line"><span>›</span><code>Zalpha.exe</code></div>
+                    <div class="dl-line dl-line--dim"><span>›</span><code>resources/</code></div>
+                  </div>
+                </div>
+              </div>
+                            <p class="dl-note">
+                Zip archive, 223 MB. Unzip anywhere and run the exe. Opens a free file host in a new
+                tab.
+              </p>
+              <a
+                class="btn btn-solid dl-btn"
+                href="https://www.mediafire.com/file/9aqg3ue1ryfjk8d/Zalpha-0.1.0-x64.zip/file"
+                target="_blank"
+                rel="noopener"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" class="ico ico-color ico-zip">
+                  <path d="M4.4 6.1A2.6 2.6 0 0 1 7 3.5h6.5l6.1 6.1v8.3a2.6 2.6 0 0 1-2.6 2.6H7a2.6 2.6 0 0 1-2.6-2.6z" fill="#FFC24B" />
+                  <path d="M13.5 3.5l6.1 6.1h-4.6a1.5 1.5 0 0 1-1.5-1.5z" fill="#FFE9BE" />
+                  <rect x="9.6" y="3.5" width="3.4" height="10.6" rx="0.9" fill="#E8850B" />
+                  <path d="M9.6 6.1h3.4M9.6 8.7h3.4M9.6 11.3h3.4" stroke="#FFF4DC" stroke-width="1" stroke-linecap="round" />
+                  <path d="M13.2 14.2h3.2l-1.7 3.6h-3.2z" fill="#C96D05" />
+                </svg>
+                Download portable zip
+              </a>
+            </article>
+          </div>
+
+          <div class="dl-panel reveal">
+            <div class="dl-panel-copy">
+              <h3>Before you run it</h3>
+              <p>
+                Windows SmartScreen shows an “unknown publisher” prompt, because the build is
+                self-signed. Choose <b>More info</b>, then <b>Run anyway</b>. Zalpha is a Windows app
+                only — there is no macOS, Linux, mobile or web build.
+              </p>
+            </div>
+            <ul class="dl-specs">
+              <li><b>Version</b><span>0.1.0</span></li>
+              <li><b>System</b><span>Windows 10/11 x64</span></li>
+              <li><b>Network</b><span>Your provider's API</span></li>
+              <li><b>Model</b><span>Your own API key</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <canvas class="seam" aria-hidden="true" data-seed="14"></canvas>
+
+      <!-- ============================= FAQ ============================= -->
+      <section class="section" id="faq">
+        <div class="wrap faq-wrap">
+          <div class="section-head reveal">
+            <p class="kicker">FAQ</p>
+            <h2>Questions,<br />answered.</h2>
+          </div>
+
+          <div class="faq-list">
+            <div class="faq-item reveal" style="--d: 0ms">
+              <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a1">
+                <span>What is Zalpha, exactly?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+              <div class="faq-a" id="faq-a1" role="region">
+                <div class="faq-a-inner">
+                  <p>
+                    A local-first AI coding agent for Windows. It is a desktop workbench, not a
+                    cloud service: you open a folder, ask in chat, and the agent reads the code,
+                    edits files with reviewable diffs, runs commands after approval and checks the
+                    result in a built-in browser.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item reveal" style="--d: 60ms">
+              <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a2">
+                <span>Is it actually free?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+              <div class="faq-a" id="faq-a2" role="region">
+                <div class="faq-a-inner">
+                  <p>
+                    The download is free, with no account, subscription or ads. You bring your own
+                    AI provider key, and that provider bills you per token. Zalpha adds nothing on
+                    top.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item reveal" style="--d: 120ms">
+              <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a3">
+                <span>Which models can I use?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+              <div class="faq-a" id="faq-a3" role="region">
+                <div class="faq-a-inner">
+                  <p>
+                    The one your key can reach. Set up a provider in Settings → Providers, then
+                    pick a model and a thinking level in the composer for each turn.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item reveal" style="--d: 180ms">
+              <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a4">
+                <span>Does my code leave my machine?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+              <div class="faq-a" id="faq-a4" role="region">
+                <div class="faq-a-inner">
+                  <p>
+                    Conversations and memory are stored locally and scoped to the folder you open.
+                    Zalpha sends only what the task needs to the provider you configured. There is
+                    no Zalpha account and no telemetry.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item reveal" style="--d: 240ms">
+              <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a5">
+                <span>Windows calls it an unknown publisher. Why?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+              <div class="faq-a" id="faq-a5" role="region">
+                <div class="faq-a-inner">
+                  <p>
+                    The build is self-signed, so SmartScreen has no certificate to check. Click
+                    <b>More info</b>, then <b>Run anyway</b>. The app is a per-user install and runs
+                    with your normal user rights.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item reveal" style="--d: 300ms">
+              <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a6">
+                <span>Can I use it on a Mac, Linux or my phone?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+              <div class="faq-a" id="faq-a6" role="region">
+                <div class="faq-a-inner">
+                  <p>
+                    Not yet. Zalpha runs on Windows 10 and 11, 64-bit only. There is no macOS,
+                    Linux, mobile or web build, and no sync between machines.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item reveal" style="--d: 360ms">
+              <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a7">
+                <span>How do I remove it?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+              <div class="faq-a" id="faq-a7" role="region">
+                <div class="faq-a-inner">
+                  <p>
+                    Use the uninstaller from Windows Settings. It keeps app data by default, so your
+                    conversations and memory survive a reinstall. Remove that folder yourself if you
+                    want it gone.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <canvas class="seam seam--ba" aria-hidden="true" data-seed="17"></canvas>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <a class="brand" href="#top">
+              <span class="brand-mark" aria-hidden="true" data-brandmark>
+                <img class="brand-img" src="/img/brand/logo.png" alt="" width="27" height="27" data-logo-img />
+                <svg class="brand-svg" viewBox="0 0 40 40"><use href="#zmark" /></svg>
+              </span>
+              <span class="brand-word">Zalpha</span>
+            </a>
+            <p>A local-first AI coding agent for Windows.</p>
+          </div>
+
+          <div class="footer-cols">
+            <div>
+              <h4>Product</h4>
+              <a href="#features">Inside</a>
+              <a href="#how">How it works</a>
+              <a href="#download">Download</a>
+            </div>
+            <div>
+              <h4>Build</h4>
+              <a href="#download">Version 0.1.0</a>
+              <a href="#download">Windows 10/11 x64</a>
+              <a href="#faq">Limits</a>
+            </div>
+            <div>
+              <h4>Privacy</h4>
+              <span>No account</span>
+              <span>No telemetry</span>
+              <span>No ads</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-mark" aria-hidden="true">ZALPHA</div>
+
+        <div class="footer-bottom">
+          <span>© 2026 Zalpha</span>
+          <span>Local first. No dashboard required.</span>
+        </div>
+      </div>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
