@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zaby4406-web.github.io/zalpha-site/sitemap.xml
